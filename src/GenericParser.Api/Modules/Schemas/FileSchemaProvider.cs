@@ -51,7 +51,7 @@ public sealed class FileSchemaProvider(IHostEnvironment environment) : ISchemaPr
         {
             PropertyNameCaseInsensitive = true
         };
-        options.Converters.Add(new JsonStringEnumConverter());
+        options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
         return options;
     }
 }

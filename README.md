@@ -32,6 +32,7 @@ The sample field schema is `src/GenericParser.Api/Schemas/catalog.json`. Match b
 
 ## Field behavior
 
+- `SubQuery.relation` is a string-only enum: use `"AND"` or `"OR"`. Numeric enum values are rejected by the API.
 - `Content` queries use text terms and the schema-defined match mode.
 - `Number` queries match one or more exact decimal values. Multiple values and physical field mappings are OR-combined.
 - `Range` queries target a schema field whose type is `Number`. Each range term accepts nullable `lower`/`upper` bounds plus `includeLower`/`includeUpper`; multiple ranges are OR-combined.

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using GenericParser.Api.Modules.OpenApi;
 using GenericParser.Api.Modules.ParserCatalog;
 using GenericParser.Api.Modules.Parsing;
 using GenericParser.Api.Modules.Schemas;
@@ -9,12 +10,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.AddProblemDetails();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+    options.AddSchemaTransformer<StringEnumSchemaTransformer>());
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.AllowOutOfOrderMetadataProperties = true;
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.JsonSerializerOptions.Converters.Add(
+            new JsonStringEnumConverter(allowIntegerValues: false));
         options.JsonSerializerOptions.WriteIndented = true;
     });
 

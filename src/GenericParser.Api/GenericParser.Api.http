@@ -28,7 +28,7 @@ Content-Type: application/json
       {
         "query": {
           "type": "SubQuery",
-          "relation": "And",
+          "relation": "AND",
           "queries": [
             {
               "type": "Content",

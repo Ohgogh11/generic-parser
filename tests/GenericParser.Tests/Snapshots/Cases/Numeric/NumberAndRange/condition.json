@@ -8,7 +8,7 @@
       {
         "query": {
           "type": "SubQuery",
-          "relation": "And",
+          "relation": "AND",
           "queries": [
             {
               "type": "Number",

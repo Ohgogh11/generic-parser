@@ -17,7 +17,7 @@ public sealed class SubQueryParser : IClassParser<SubQuery, SolrQueryNode>
         {
             localIssues.Add(new ParserIssue(
                 "sub_query.relation_invalid",
-                "A sub-query relation must be either And or Or.",
+                "A sub-query relation must be either AND or OR.",
                 context.Property("relation").Path));
         }
 

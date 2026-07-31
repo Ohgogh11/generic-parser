@@ -58,7 +58,7 @@ internal static class SnapshotJson
             AllowOutOfOrderMetadataProperties = true,
             WriteIndented = true
         };
-        options.Converters.Add(new JsonStringEnumConverter());
+        options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
         return options;
     }
 }
