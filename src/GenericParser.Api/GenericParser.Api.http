@@ -1,0 +1,53 @@
+@GenericParser_Api_HostAddress = http://localhost:5067
+
+GET {{GenericParser_Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{GenericParser_Api_HostAddress}}/api/v1/parsers
+Accept: application/json
+
+###
+
+GET {{GenericParser_Api_HostAddress}}/api/v1/schemas/catalog/versions/1.0
+Accept: application/json
+
+###
+
+POST {{GenericParser_Api_HostAddress}}/api/v1/search/parse
+Content-Type: application/json
+
+{
+  "schema": {
+    "id": "catalog",
+    "version": "1.0"
+  },
+  "conditions": {
+    "queryGroups": [
+      {
+        "query": {
+          "type": "SubQuery",
+          "relation": "And",
+          "queries": [
+            {
+              "type": "Content",
+              "field": "description",
+              "terms": [
+                { "value": "red shoes" },
+                { "value": "waterproof" }
+              ]
+            },
+            {
+              "type": "Content",
+              "field": "title",
+              "terms": [
+                { "value": "sale" }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

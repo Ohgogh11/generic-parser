@@ -1,0 +1,57 @@
+{
+  "id": "catalog",
+  "version": "1.0",
+  "fields": {
+    "description": {
+      "type": "Content",
+      "matchMode": "All",
+      "parsers": {
+        "elastic": {
+          "fields": ["desc"],
+          "overrides": [
+            {
+              "key": "content.analyzer",
+              "options": {
+                "analyzer": "description_search"
+              }
+            }
+          ]
+        },
+        "solr": {
+          "fields": ["des"]
+        }
+      }
+    },
+    "title": {
+      "type": "Content",
+      "matchMode": "Any",
+      "parsers": {
+        "elastic": {
+          "fields": ["title", "title.keyword"]
+        },
+        "solr": {
+          "fields": ["title"]
+        }
+      }
+    },
+    "comments": {
+      "type": "Nested",
+      "fields": {
+        "author": {
+          "type": "Content",
+          "matchMode": "Exact",
+          "parsers": {
+            "elastic": {
+              "fields": ["comments.author.keyword"]
+            }
+          }
+        }
+      },
+      "parsers": {
+        "elastic": {
+          "fields": ["comments"]
+        }
+      }
+    }
+  }
+}

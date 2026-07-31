@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GenericParser.Api/GenericParser.Api.csproj" />
+    <Project Path="src/GenericParser.Contracts/GenericParser.Contracts.csproj" />
+    <Project Path="src/GenericParser.Parsers.Elastic/GenericParser.Parsers.Elastic.csproj" />
+    <Project Path="src/GenericParser.Parsers.Solr/GenericParser.Parsers.Solr.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GenericParser.Tests/GenericParser.Tests.csproj" />
+  </Folder>
+</Solution>
