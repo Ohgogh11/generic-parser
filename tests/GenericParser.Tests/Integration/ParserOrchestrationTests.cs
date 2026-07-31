@@ -67,7 +67,10 @@ public sealed class ParserOrchestrationTests
         [
             new QueryGroup(new NestedField(
                 "comments",
-                [new ContentField("author", [new TextTerm("alice")])]))
+                [
+                    new ContentField("author", [new TextTerm("alice")]),
+                    new NumberField("rating", [new NumberTerm(5)])
+                ]))
         ]);
 
         var response = await orchestrator.ExecuteAsync(
@@ -80,8 +83,83 @@ public sealed class ParserOrchestrationTests
         Assert.Equal(ParserExecutionStatus.Succeeded, response.Results["elastic"].Status);
         Assert.Equal(ParserExecutionStatus.Invalid, response.Results["solr"].Status);
         Assert.Contains(
+            "comments.rating",
+            response.Results["elastic"].Artifact!.Value.ToJsonString());
+        Assert.Contains(
+            "\"must\"",
+            response.Results["elastic"].Artifact!.Value.ToJsonString());
+        Assert.Contains(
             response.Results["solr"].Issues,
             issue => issue.Code is "solr.nested_field_unsupported" or "field_mapping_missing");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ParsesExactNumbersAndNumericRanges()
+    {
+        var schema = CreateSchema();
+        using var catalog = CreateCatalog();
+        var orchestrator = new ParseConditionsOrchestrator(
+            new StubSchemaProvider(schema),
+            catalog,
+            NullLogger<ParseConditionsOrchestrator>.Instance);
+        var conditions = new Conditions(
+        [
+            new QueryGroup(new SubQuery(QueryRelation.And,
+            [
+                new NumberField("price", [new NumberTerm(19.95m), new NumberTerm(29.95m)]),
+                new RangeField("price",
+                [
+                    new RangeTerm(10m, 50m, IncludeLower: true, IncludeUpper: false)
+                ])
+            ]))
+        ]);
+
+        var response = await orchestrator.ExecuteAsync(
+            new ParseConditionsRequest(
+                new SchemaReference("catalog", "1.0"),
+                conditions),
+            CancellationToken.None);
+
+        Assert.Equal(ParseRequestStatus.Succeeded, response.Status);
+        var elastic = response.Results["elastic"].Artifact!.Value.ToJsonString();
+        var solr = response.Results["solr"].Artifact!.Value.ToJsonString();
+
+        Assert.Contains("\"terms\"", elastic);
+        Assert.Contains("19.95", elastic);
+        Assert.Contains("\"gte\":10", elastic);
+        Assert.Contains("\"lt\":50", elastic);
+        Assert.Contains("price_d:(19.95 OR 29.95)", solr);
+        Assert.Contains("price_d:[10 TO 50}", solr);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_RejectsAnInvertedNumericRangeForEveryTarget()
+    {
+        var schema = CreateSchema();
+        using var catalog = CreateCatalog();
+        var orchestrator = new ParseConditionsOrchestrator(
+            new StubSchemaProvider(schema),
+            catalog,
+            NullLogger<ParseConditionsOrchestrator>.Instance);
+        var conditions = new Conditions(
+        [
+            new QueryGroup(new RangeField(
+                "price",
+                [new RangeTerm(50m, 10m)]))
+        ]);
+
+        var response = await orchestrator.ExecuteAsync(
+            new ParseConditionsRequest(
+                new SchemaReference("catalog", "1.0"),
+                conditions),
+            CancellationToken.None);
+
+        Assert.Equal(ParseRequestStatus.Invalid, response.Status);
+        Assert.All(response.Results.Values, result =>
+        {
+            Assert.Equal(ParserExecutionStatus.Invalid, result.Status);
+            Assert.Contains(result.Issues, issue => issue.Code.Contains("range", StringComparison.Ordinal));
+        });
     }
 
     private static ParserPluginCatalog CreateCatalog()
@@ -151,6 +229,12 @@ public sealed class ParserOrchestrationTests
                         ["elastic"] = new(["title", "title.keyword"]),
                         ["solr"] = new(["title_txt", "title_exact"])
                     }),
+                ["price"] = new NumberFieldDefinition(
+                    new Dictionary<string, ParserFieldMapping>
+                    {
+                        ["elastic"] = new(["price", "discounted_price"]),
+                        ["solr"] = new(["price_d", "discounted_price_d"])
+                    }),
                 ["comments"] = new NestedFieldDefinition(
                     new Dictionary<string, FieldDefinition>
                     {
@@ -159,6 +243,11 @@ public sealed class ParserOrchestrationTests
                             new Dictionary<string, ParserFieldMapping>
                             {
                                 ["elastic"] = new(["comments.author.keyword"])
+                            }),
+                        ["rating"] = new NumberFieldDefinition(
+                            new Dictionary<string, ParserFieldMapping>
+                            {
+                                ["elastic"] = new(["comments.rating"])
                             })
                     },
                     new Dictionary<string, ParserFieldMapping>

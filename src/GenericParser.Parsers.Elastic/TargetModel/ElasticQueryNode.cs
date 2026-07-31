@@ -71,6 +71,17 @@ public sealed record ElasticQueryNode(JsonObject Value)
         return nestedQueries.Length == 1 ? nestedQueries[0] : Or(nestedQueries);
     }
 
+    public static ElasticQueryNode Number(
+        IReadOnlyList<string> fields,
+        IReadOnlyList<ElasticNumberValue> values) =>
+        Any(fields.Select(field => SingleFieldNumber(field, values)));
+
+    public static ElasticQueryNode Range(
+        IReadOnlyList<string> fields,
+        IReadOnlyList<ElasticRangeValue> ranges) =>
+        Any(fields.SelectMany(field => ranges.Select(range =>
+            SingleFieldRange(field, range))));
+
     public ElasticQueryNode WithAnalyzer(string analyzer)
     {
         var value = (JsonObject)Value.DeepClone();
@@ -132,6 +143,57 @@ public sealed record ElasticQueryNode(JsonObject Value)
         {
             ["term"] = new JsonObject { [field] = query }
         });
+
+    private static ElasticQueryNode SingleFieldNumber(
+        string field,
+        IReadOnlyList<ElasticNumberValue> values)
+    {
+        if (values.Count == 1)
+        {
+            return new ElasticQueryNode(new JsonObject
+            {
+                ["term"] = new JsonObject { [field] = values[0].Value }
+            });
+        }
+
+        return new ElasticQueryNode(new JsonObject
+        {
+            ["terms"] = new JsonObject
+            {
+                [field] = new JsonArray(values
+                    .Select(value => (JsonNode?)JsonValue.Create(value.Value))
+                    .ToArray())
+            }
+        });
+    }
+
+    private static ElasticQueryNode SingleFieldRange(
+        string field,
+        ElasticRangeValue range)
+    {
+        var bounds = new JsonObject();
+
+        if (range.Lower is not null)
+        {
+            bounds[range.IncludeLower ? "gte" : "gt"] = range.Lower.Value;
+        }
+
+        if (range.Upper is not null)
+        {
+            bounds[range.IncludeUpper ? "lte" : "lt"] = range.Upper.Value;
+        }
+
+        return new ElasticQueryNode(new JsonObject
+        {
+            ["range"] = new JsonObject { [field] = bounds }
+        });
+    }
+
+    private static ElasticQueryNode Any(IEnumerable<ElasticQueryNode> queries)
+    {
+        var values = queries.ToArray();
+        return values.Length == 1 ? values[0] : Or(values);
+    }
 
     private static ElasticQueryNode Boolean(
         string clause,

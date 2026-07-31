@@ -44,6 +44,8 @@ public sealed class NestedFieldParser : IClassParser<NestedField, ElasticQueryNo
                 definition,
                 context,
                 issues);
+
+            ValidateNestedPath(source, definition, context, issues);
         }
 
         if (source.Terms is null || source.Terms.Count == 0)
@@ -101,5 +103,57 @@ public sealed class NestedFieldParser : IClassParser<NestedField, ElasticQueryNo
 
         var childQuery = ElasticQueryNode.And(children);
         return ElasticQueryNode.Nested(mapping.Fields, childQuery);
+    }
+
+    private static void ValidateNestedPath(
+        NestedField source,
+        NestedFieldDefinition definition,
+        ParserContext context,
+        ICollection<ParserIssue> issues)
+    {
+        if (!definition.Parsers.TryGetValue(context.TargetId, out var mapping) ||
+            mapping.Fields is null ||
+            mapping.Fields.Count == 0)
+        {
+            return;
+        }
+
+        if (mapping.Fields.Count != 1)
+        {
+            issues.Add(new ParserIssue(
+                "nested_path_count_invalid",
+                $"Nested field '{source.Field}' must map to exactly one Elasticsearch path.",
+                context.Property("field").Path));
+            return;
+        }
+
+        var nestedPath = mapping.Fields[0];
+        if (string.IsNullOrWhiteSpace(nestedPath) || source.Terms is null)
+        {
+            return;
+        }
+
+        var termsContext = context.Property("terms");
+        for (var index = 0; index < source.Terms.Count; index++)
+        {
+            var term = source.Terms[index];
+            if (term is null ||
+                !definition.Fields.TryGetValue(term.Field, out var childDefinition) ||
+                !childDefinition.Parsers.TryGetValue(context.TargetId, out var childMapping) ||
+                childMapping.Fields is null)
+            {
+                continue;
+            }
+
+            if (childMapping.Fields.Any(field =>
+                    !string.IsNullOrWhiteSpace(field) &&
+                    !field.StartsWith($"{nestedPath}.", StringComparison.Ordinal)))
+            {
+                issues.Add(new ParserIssue(
+                    "nested_child_path_invalid",
+                    $"Field '{term.Field}' must map below Elasticsearch nested path '{nestedPath}'.",
+                    termsContext.Index(index).Property("field").Path));
+            }
+        }
     }
 }

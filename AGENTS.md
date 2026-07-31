@@ -29,7 +29,7 @@ Use four-space indentation, nullable reference types, implicit usings, and file-
 
 ## Testing Guidelines
 
-Tests use xUnit and `Microsoft.AspNetCore.Mvc.Testing`. Add tests when changing polymorphic JSON, schema validation, plugin discovery, overrides, or target output. Keep fixtures deterministic and assert both valid results and per-target validation failures. No fixed coverage threshold is configured; new behavior should have focused regression coverage.
+Tests use xUnit. Add focused tests when changing polymorphic JSON, schema validation, plugin discovery, overrides, or target output. Recursive snapshots live under `Snapshots/Cases/<category>/<case>/`; each case requires a complete request in `condition.json` and expected normalized output in `result.json`. Run them with `dotnet test GenericParser.slnx --filter FullyQualifiedName~ParserSnapshotTests`. Set `UPDATE_SNAPSHOTS=1` only for reviewed, intentional output changes. No fixed coverage threshold is configured.
 
 ## Commit & Pull Request Guidelines
 

@@ -1,0 +1,33 @@
+{
+  "schema": {
+    "id": "catalog",
+    "version": "1.0"
+  },
+  "parsers": ["elastic"],
+  "conditions": {
+    "queryGroups": [
+      {
+        "query": {
+          "type": "Nested",
+          "field": "comments",
+          "terms": [
+            {
+              "type": "Content",
+              "field": "author",
+              "terms": [
+                { "value": "alice" }
+              ]
+            },
+            {
+              "type": "Number",
+              "field": "rating",
+              "terms": [
+                { "value": 5 }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

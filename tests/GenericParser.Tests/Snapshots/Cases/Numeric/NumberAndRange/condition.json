@@ -1,0 +1,38 @@
+{
+  "schema": {
+    "id": "catalog",
+    "version": "1.0"
+  },
+  "conditions": {
+    "queryGroups": [
+      {
+        "query": {
+          "type": "SubQuery",
+          "relation": "And",
+          "queries": [
+            {
+              "type": "Number",
+              "field": "price",
+              "terms": [
+                { "value": 19.95 },
+                { "value": 29.95 }
+              ]
+            },
+            {
+              "type": "Range",
+              "field": "price",
+              "terms": [
+                {
+                  "lower": 10,
+                  "upper": 50,
+                  "includeLower": true,
+                  "includeUpper": false
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

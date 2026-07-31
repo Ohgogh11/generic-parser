@@ -41,4 +41,59 @@ public sealed class DomainSerializationTests
             typeof(FieldQuery).GetProperties(),
             property => property.Name == "MatchMode");
     }
+
+    [Fact]
+    public void Conditions_DeserializesNumericFieldsInsideNestedHierarchy()
+    {
+        const string json = """
+            {
+              "queryGroups": [
+                {
+                  "query": {
+                    "type": "Nested",
+                    "field": "products",
+                    "terms": [
+                      {
+                        "type": "Number",
+                        "field": "price",
+                        "terms": [
+                          { "value": 19.95 }
+                        ]
+                      },
+                      {
+                        "type": "Range",
+                        "field": "rating",
+                        "terms": [
+                          {
+                            "lower": 3,
+                            "upper": 5,
+                            "includeUpper": false
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            """;
+
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+        {
+            AllowOutOfOrderMetadataProperties = true
+        };
+        options.Converters.Add(new JsonStringEnumConverter());
+
+        var conditions = JsonSerializer.Deserialize<Conditions>(json, options);
+
+        var nested = Assert.IsType<NestedField>(conditions!.QueryGroups[0].Query);
+        var number = Assert.IsType<NumberField>(nested.Terms[0]);
+        var range = Assert.IsType<RangeField>(nested.Terms[1]);
+
+        Assert.Equal(19.95m, number.Terms[0].Value);
+        Assert.Equal(3m, range.Terms[0].Lower);
+        Assert.Equal(5m, range.Terms[0].Upper);
+        Assert.True(range.Terms[0].IncludeLower);
+        Assert.False(range.Terms[0].IncludeUpper);
+    }
 }

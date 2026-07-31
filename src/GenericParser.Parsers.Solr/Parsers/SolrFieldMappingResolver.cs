@@ -10,6 +10,47 @@ internal static class SolrFieldMappingResolver
         ContentField source,
         ParserContext context)
     {
+        var validation = ValidateField<ContentFieldDefinition>(source, context, "Content");
+
+        if (string.IsNullOrWhiteSpace(source.Field) ||
+            !context.Fields.TryGetValue(source.Field, out var fieldDefinition) ||
+            fieldDefinition is not ContentFieldDefinition contentDefinition)
+        {
+            return validation;
+        }
+
+        if (!Enum.IsDefined(contentDefinition.MatchMode))
+        {
+            return validation.Add(new ParserIssue(
+                "field.match_mode_invalid",
+                $"Field '{source.Field}' has an unsupported content match mode.",
+                context.Property("field").Path));
+        }
+
+        return validation;
+    }
+
+    public static ParserValidationResult ValidateNumber(
+        FieldQuery source,
+        ParserContext context) =>
+        ValidateField<NumberFieldDefinition>(source, context, "Number");
+
+    public static (ContentFieldDefinition Definition, ParserFieldMapping Mapping) ResolveContent(
+        ContentField source,
+        ParserContext context) =>
+        ResolveField<ContentFieldDefinition>(source, context, "content");
+
+    public static (NumberFieldDefinition Definition, ParserFieldMapping Mapping) ResolveNumber(
+        FieldQuery source,
+        ParserContext context) =>
+        ResolveField<NumberFieldDefinition>(source, context, "number");
+
+    private static ParserValidationResult ValidateField<TDefinition>(
+        FieldQuery source,
+        ParserContext context,
+        string expectedType)
+        where TDefinition : FieldDefinition
+    {
         var issues = new List<ParserIssue>();
 
         if (string.IsNullOrWhiteSpace(source.Field))
@@ -32,26 +73,19 @@ internal static class SolrFieldMappingResolver
             return new ParserValidationResult(issues);
         }
 
-        if (fieldDefinition is not ContentFieldDefinition contentDefinition)
+        if (fieldDefinition is not TDefinition definition)
         {
             issues.Add(new ParserIssue(
                 "field.type_mismatch",
-                $"Field '{source.Field}' is not configured as a Content field.",
+                $"Field '{source.Field}' is not configured as a {expectedType} field.",
                 context.Property("type").Path));
 
             return new ParserValidationResult(issues);
         }
 
-        if (!Enum.IsDefined(contentDefinition.MatchMode))
-        {
-            issues.Add(new ParserIssue(
-                "field.match_mode_invalid",
-                $"Field '{source.Field}' has an unsupported content match mode.",
-                context.Property("field").Path));
-        }
-
-        if (contentDefinition.Parsers is null ||
-            !contentDefinition.Parsers.TryGetValue(context.TargetId, out var mapping))
+        if (definition.Parsers is null ||
+            !definition.Parsers.TryGetValue(context.TargetId, out var mapping) ||
+            mapping is null)
         {
             issues.Add(new ParserIssue(
                 "field.target_mapping_missing",
@@ -85,20 +119,23 @@ internal static class SolrFieldMappingResolver
         return new ParserValidationResult(issues);
     }
 
-    public static (ContentFieldDefinition Definition, ParserFieldMapping Mapping) ResolveContent(
-        ContentField source,
-        ParserContext context)
+    private static (TDefinition Definition, ParserFieldMapping Mapping) ResolveField<TDefinition>(
+        FieldQuery source,
+        ParserContext context,
+        string expectedType)
+        where TDefinition : FieldDefinition
     {
         if (!context.Fields.TryGetValue(source.Field, out var fieldDefinition) ||
-            fieldDefinition is not ContentFieldDefinition contentDefinition ||
-            contentDefinition.Parsers is null ||
-            !contentDefinition.Parsers.TryGetValue(context.TargetId, out var mapping))
+            fieldDefinition is not TDefinition definition ||
+            definition.Parsers is null ||
+            !definition.Parsers.TryGetValue(context.TargetId, out var mapping) ||
+            mapping is null)
         {
             throw new InvalidOperationException(
-                $"Field '{source.Field}' is not a valid content field for parser '{context.TargetId}'.");
+                $"Field '{source.Field}' is not a valid {expectedType} field for parser '{context.TargetId}'.");
         }
 
-        return (contentDefinition, mapping);
+        return (definition, mapping);
     }
 
     private static bool IsSafeFieldName(string value)

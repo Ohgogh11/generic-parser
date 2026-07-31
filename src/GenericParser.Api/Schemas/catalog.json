@@ -34,6 +34,17 @@
         }
       }
     },
+    "price": {
+      "type": "Number",
+      "parsers": {
+        "elastic": {
+          "fields": ["price", "discounted_price"]
+        },
+        "solr": {
+          "fields": ["price_d", "discounted_price_d"]
+        }
+      }
+    },
     "comments": {
       "type": "Nested",
       "fields": {
@@ -43,6 +54,14 @@
           "parsers": {
             "elastic": {
               "fields": ["comments.author.keyword"]
+            }
+          }
+        },
+        "rating": {
+          "type": "Number",
+          "parsers": {
+            "elastic": {
+              "fields": ["comments.rating"]
             }
           }
         }

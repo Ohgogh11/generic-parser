@@ -1,0 +1,89 @@
+{
+  "results": {
+    "elastic": {
+      "artifact": {
+        "mediaType": "application/vnd.elasticsearch.query+json",
+        "value": {
+          "query": {
+            "bool": {
+              "minimum_should_match": 1,
+              "should": [
+                {
+                  "bool": {
+                    "must": [
+                      {
+                        "bool": {
+                          "minimum_should_match": 1,
+                          "should": [
+                            {
+                              "terms": {
+                                "price": [
+                                  19.95,
+                                  29.95
+                                ]
+                              }
+                            },
+                            {
+                              "terms": {
+                                "discounted_price": [
+                                  19.95,
+                                  29.95
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "bool": {
+                          "minimum_should_match": 1,
+                          "should": [
+                            {
+                              "range": {
+                                "price": {
+                                  "gte": 10,
+                                  "lt": 50
+                                }
+                              }
+                            },
+                            {
+                              "range": {
+                                "discounted_price": {
+                                  "gte": 10,
+                                  "lt": 50
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "issues": [],
+      "parserVersion": "1.0.0",
+      "status": "Succeeded"
+    },
+    "solr": {
+      "artifact": {
+        "mediaType": "application/json",
+        "value": {
+          "q": "(((price_d:(19.95 OR 29.95) OR discounted_price_d:(19.95 OR 29.95))) AND ((price_d:[10 TO 50} OR discounted_price_d:[10 TO 50})))"
+        }
+      },
+      "issues": [],
+      "parserVersion": "1.0.0",
+      "status": "Succeeded"
+    }
+  },
+  "schema": {
+    "id": "catalog",
+    "version": "1.0"
+  },
+  "status": "Succeeded"
+}

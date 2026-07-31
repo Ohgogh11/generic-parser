@@ -1,0 +1,47 @@
+{
+  "results": {
+    "elastic": {
+      "artifact": {
+        "mediaType": "application/vnd.elasticsearch.query+json",
+        "value": {
+          "query": {
+            "bool": {
+              "minimum_should_match": 1,
+              "should": [
+                {
+                  "nested": {
+                    "path": "comments",
+                    "query": {
+                      "bool": {
+                        "must": [
+                          {
+                            "term": {
+                              "comments.author.keyword": "alice"
+                            }
+                          },
+                          {
+                            "term": {
+                              "comments.rating": 5
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "issues": [],
+      "parserVersion": "1.0.0",
+      "status": "Succeeded"
+    }
+  },
+  "schema": {
+    "id": "catalog",
+    "version": "1.0"
+  },
+  "status": "Succeeded"
+}

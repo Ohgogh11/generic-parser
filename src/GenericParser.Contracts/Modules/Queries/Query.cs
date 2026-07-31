@@ -7,4 +7,6 @@ namespace GenericParser.Contracts.Modules.Queries;
 [JsonDerivedType(typeof(SubQuery), "SubQuery")]
 [JsonDerivedType(typeof(ContentField), "Content")]
 [JsonDerivedType(typeof(NestedField), "Nested")]
+[JsonDerivedType(typeof(NumberField), "Number")]
+[JsonDerivedType(typeof(RangeField), "Range")]
 public abstract record Query;
