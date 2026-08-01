@@ -1,17 +1,11 @@
 using System.Text.Json;
 using GenericParser.Contracts.Parsing;
 
-namespace GenericParser.Api.Infrastructure.Plugins;
+namespace GenericParser.Api.Infrastructure.Parsing;
 
 internal sealed class OverrideInvoker<TSource, TResult>(
     IClassParserOverride<TSource, TResult> parserOverride) : IOverrideInvoker
 {
-    public string Key => parserOverride.Key;
-
-    public Type SourceType => typeof(TSource);
-
-    public Type ResultType => typeof(TResult);
-
     public ValueTask<ParserValidationResult> ValidateAsync(
         object source,
         ParserContext context,

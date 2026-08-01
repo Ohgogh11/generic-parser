@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.Encodings.Web;
 using GenericParser.Api.Modules.Parsing.Models;
+using GenericParser.Contracts.Modules.Queries;
 
 namespace GenericParser.Tests.Snapshots.Infrastructure;
 
@@ -58,6 +59,9 @@ internal static class SnapshotJson
             AllowOutOfOrderMetadataProperties = true,
             WriteIndented = true
         };
+        options.TypeInfoResolverChain.Insert(
+            0,
+            new RequiredQueryTypeDiscriminatorResolver());
         options.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
         return options;
     }

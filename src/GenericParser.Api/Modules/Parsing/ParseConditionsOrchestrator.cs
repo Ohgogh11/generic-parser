@@ -1,4 +1,3 @@
-using GenericParser.Api.Infrastructure.Plugins;
 using GenericParser.Api.Modules.ParserCatalog;
 using GenericParser.Api.Modules.Parsing.Models;
 using GenericParser.Api.Modules.Schemas;
@@ -8,7 +7,7 @@ namespace GenericParser.Api.Modules.Parsing;
 
 public sealed class ParseConditionsOrchestrator(
     ISchemaProvider schemaProvider,
-    ParserPluginCatalog parserCatalog,
+    ParserTargetCatalog parserCatalog,
     ILogger<ParseConditionsOrchestrator> logger)
 {
     public async Task<ParseConditionsResponse> ExecuteAsync(
@@ -67,7 +66,7 @@ public sealed class ParseConditionsOrchestrator(
     }
 
     private async Task<ValidationOutcome> ValidateTargetAsync(
-        ParserPluginRuntime target,
+        ParserTarget target,
         ParseConditionsRequest request,
         Contracts.Schemas.ParserSchema schema,
         CancellationToken cancellationToken)
@@ -96,7 +95,7 @@ public sealed class ParseConditionsOrchestrator(
     }
 
     private async Task<ParseOutcome> ParseTargetAsync(
-        ParserPluginRuntime target,
+        ParserTarget target,
         ParserValidationResult validation,
         ParseConditionsRequest request,
         Contracts.Schemas.ParserSchema schema,
@@ -155,7 +154,7 @@ public sealed class ParseConditionsOrchestrator(
     }
 
     private sealed record ValidationOutcome(
-        ParserPluginRuntime Target,
+        ParserTarget Target,
         ParserValidationResult Result);
 
     private sealed record ParseOutcome(string Id, ParserExecutionResult Result);

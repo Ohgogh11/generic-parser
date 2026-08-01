@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using GenericParser.Api.Modules.ParserCatalog;
+using GenericParser.Api.Modules.ParserCatalog.DependencyInjection;
 using GenericParser.Api.Modules.Parsing;
 using GenericParser.Api.Modules.Parsing.Models;
 using GenericParser.Api.Modules.Schemas;
@@ -10,6 +10,7 @@ using GenericParser.Contracts.Modules.Queries;
 using GenericParser.Contracts.Modules.Queries.FieldQueries;
 using GenericParser.Contracts.Modules.Terms;
 using GenericParser.Contracts.Schemas;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace GenericParser.Tests.Integration;
 
@@ -19,7 +20,8 @@ public sealed class ParserOrchestrationTests
     public async Task ExecuteAsync_ParsesAllValidTargetsAndAppliesElasticOverride()
     {
         var schema = CreateSchema();
-        using var catalog = CreateCatalog();
+        using var services = CreateParserServices();
+        var catalog = services.GetRequiredService<ParserTargetCatalog>();
         var orchestrator = new ParseConditionsOrchestrator(
             new StubSchemaProvider(schema),
             catalog,
@@ -58,7 +60,8 @@ public sealed class ParserOrchestrationTests
     public async Task ExecuteAsync_DoesNotParseTargetWhoseRecursiveValidationFails()
     {
         var schema = CreateSchema();
-        using var catalog = CreateCatalog();
+        using var services = CreateParserServices();
+        var catalog = services.GetRequiredService<ParserTargetCatalog>();
         var orchestrator = new ParseConditionsOrchestrator(
             new StubSchemaProvider(schema),
             catalog,
@@ -97,7 +100,8 @@ public sealed class ParserOrchestrationTests
     public async Task ExecuteAsync_ParsesExactNumbersAndNumericRanges()
     {
         var schema = CreateSchema();
-        using var catalog = CreateCatalog();
+        using var services = CreateParserServices();
+        var catalog = services.GetRequiredService<ParserTargetCatalog>();
         var orchestrator = new ParseConditionsOrchestrator(
             new StubSchemaProvider(schema),
             catalog,
@@ -136,7 +140,8 @@ public sealed class ParserOrchestrationTests
     public async Task ExecuteAsync_RejectsAnInvertedNumericRangeForEveryTarget()
     {
         var schema = CreateSchema();
-        using var catalog = CreateCatalog();
+        using var services = CreateParserServices();
+        var catalog = services.GetRequiredService<ParserTargetCatalog>();
         var orchestrator = new ParseConditionsOrchestrator(
             new StubSchemaProvider(schema),
             catalog,
@@ -162,43 +167,13 @@ public sealed class ParserOrchestrationTests
         });
     }
 
-    private static ParserPluginCatalog CreateCatalog()
+    private static ServiceProvider CreateParserServices()
     {
-        var root = FindRepositoryRoot();
-        var pluginPath = Path.Combine(
-            root,
-            "src",
-            "GenericParser.Api",
-            "bin",
-            "Debug",
-            "net10.0",
-            "plugins");
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ParserPlugins:RootPath"] = pluginPath
-            })
-            .Build();
-        var catalog = new ParserPluginCatalog(
-            configuration,
-            NullLogger<ParserPluginCatalog>.Instance);
-        catalog.Load();
-        return catalog;
-    }
-
-    private static string FindRepositoryRoot()
-    {
-        for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
-             directory is not null;
-             directory = directory.Parent)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "GenericParser.slnx")))
-            {
-                return directory.FullName;
-            }
-        }
-
-        throw new DirectoryNotFoundException("Could not locate the repository root.");
+        var services = new ServiceCollection();
+        services.AddElasticParsers();
+        services.AddSolrParsers();
+        services.AddSingleton<ParserTargetCatalog>();
+        return services.BuildServiceProvider();
     }
 
     private static ParserSchema CreateSchema()

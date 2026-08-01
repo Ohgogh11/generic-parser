@@ -1,7 +1,7 @@
 using System.Text.Json;
 using GenericParser.Contracts.Parsing;
 
-namespace GenericParser.Api.Infrastructure.Plugins;
+namespace GenericParser.Api.Infrastructure.Parsing;
 
 internal delegate ValueTask<ParserValidationResult> UntypedValidationNext(
     object source,
@@ -15,12 +15,6 @@ internal delegate ValueTask<object> UntypedParseNext(
 
 internal interface IOverrideInvoker
 {
-    string Key { get; }
-
-    Type SourceType { get; }
-
-    Type ResultType { get; }
-
     ValueTask<ParserValidationResult> ValidateAsync(
         object source,
         ParserContext context,

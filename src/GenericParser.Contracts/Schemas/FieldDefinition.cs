@@ -2,9 +2,20 @@ using System.Text.Json.Serialization;
 
 namespace GenericParser.Contracts.Schemas;
 
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
-[JsonDerivedType(typeof(ContentFieldDefinition), "Content")]
-[JsonDerivedType(typeof(NestedFieldDefinition), "Nested")]
-[JsonDerivedType(typeof(NumberFieldDefinition), "Number")]
-public abstract record FieldDefinition(
-    IReadOnlyDictionary<string, ParserFieldMapping> Parsers);
+[JsonConverter(typeof(FieldDefinitionJsonConverter))]
+public abstract record FieldDefinition
+{
+    protected FieldDefinition(
+        FieldDefinitionType type,
+        IReadOnlyDictionary<string, ParserFieldMapping> parsers)
+    {
+        Type = type;
+        Parsers = parsers;
+    }
+
+    [JsonPropertyName("type")]
+    [JsonPropertyOrder(-1)]
+    public FieldDefinitionType Type { get; }
+
+    public IReadOnlyDictionary<string, ParserFieldMapping> Parsers { get; }
+}

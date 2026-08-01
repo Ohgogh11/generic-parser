@@ -6,10 +6,10 @@ namespace GenericParser.Contracts.Modules.Queries;
 public enum QueryRelation
 {
     [JsonStringEnumMemberName("AND")]
-    And,
+    And = 1,
 
     [JsonStringEnumMemberName("OR")]
-    Or
+    Or = 2
 }
 
 public sealed class QueryRelationJsonConverter : JsonStringEnumConverter<QueryRelation>

@@ -1,9 +1,10 @@
 using System.Text.Json;
 using GenericParser.Api.Modules.ParserCatalog;
+using GenericParser.Api.Modules.ParserCatalog.DependencyInjection;
 using GenericParser.Api.Modules.Parsing;
 using GenericParser.Api.Modules.Parsing.Models;
 using GenericParser.Api.Modules.Schemas;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,41 +13,23 @@ namespace GenericParser.Tests.Snapshots.Infrastructure;
 
 internal sealed class SnapshotTestHost : IDisposable
 {
-    private readonly ParserPluginCatalog _catalog;
+    private readonly ServiceProvider _services;
     private readonly ParseConditionsOrchestrator _orchestrator;
 
     public SnapshotTestHost()
     {
         var repositoryRoot = SnapshotCaseDiscovery.FindRepositoryRoot();
         var apiRoot = Path.Combine(repositoryRoot, "src", "GenericParser.Api");
-        var outputDirectory = new DirectoryInfo(
-            AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-        var targetFramework = outputDirectory.Name;
-        var configurationName = outputDirectory.Parent?.Name
-            ?? throw new DirectoryNotFoundException("Could not determine the test build configuration.");
-        var pluginPath = Path.Combine(
-            apiRoot,
-            "bin",
-            configurationName,
-            targetFramework,
-            "plugins");
-
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ParserPlugins:RootPath"] = pluginPath
-            })
-            .Build();
-
-        _catalog = new ParserPluginCatalog(
-            configuration,
-            NullLogger<ParserPluginCatalog>.Instance);
-        _catalog.Load();
+        var services = new ServiceCollection();
+        services.AddElasticParsers();
+        services.AddSolrParsers();
+        services.AddSingleton<ParserTargetCatalog>();
+        _services = services.BuildServiceProvider();
 
         var schemaProvider = new FileSchemaProvider(new SnapshotHostEnvironment(apiRoot));
         _orchestrator = new ParseConditionsOrchestrator(
             schemaProvider,
-            _catalog,
+            _services.GetRequiredService<ParserTargetCatalog>(),
             NullLogger<ParseConditionsOrchestrator>.Instance);
     }
 
@@ -64,7 +47,7 @@ internal sealed class SnapshotTestHost : IDisposable
         return await _orchestrator.ExecuteAsync(request, cancellationToken);
     }
 
-    public void Dispose() => _catalog.Dispose();
+    public void Dispose() => _services.Dispose();
 
     private sealed class SnapshotHostEnvironment(string contentRootPath) : IHostEnvironment
     {

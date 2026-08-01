@@ -4,9 +4,9 @@
 
 The solution is organized under `src/` and `tests/`:
 
-- `src/GenericParser.Contracts/` defines query models, field schemas, and plugin interfaces shared by every project.
-- `src/GenericParser.Api/Controllers/` contains only HTTP controllers. Keep request models, orchestration, schema providers, and the parser catalog under their related feature in `Modules/`; reflection code belongs in `Infrastructure/Plugins/`. Editable schemas live in `Schemas/`.
-- `src/GenericParser.Parsers.Elastic/` and `src/GenericParser.Parsers.Solr/` are independently loaded parser plugins. Keep class parsers in `Parsers/`, grouped into `FieldParsers/` and `TermParsers/`; keep field-specific behavior in `Overrides/`.
+- `src/GenericParser.Contracts/` defines query models, field schemas, and parser interfaces shared by every project.
+- `src/GenericParser.Api/Controllers/` contains only HTTP controllers. Keep request validation, orchestration, schema providers, target registration, and the parser catalog under their related feature in `Modules/`; dictionary-backed dispatch belongs in `Infrastructure/Parsing/`. Editable schemas live in `Schemas/`.
+- `src/GenericParser.Parsers.Elastic/` and `src/GenericParser.Parsers.Solr/` are built-in parser targets. Keep class parsers in `Parsers/`, grouped into `FieldParsers/` and `TermParsers/`; keep field-specific behavior in `Overrides/`. Register implementations explicitly through each target's DI extension.
 - `tests/GenericParser.Tests/` contains end-to-end and contract tests.
 
 ## Build, Test, and Development Commands
@@ -29,7 +29,7 @@ Use four-space indentation, nullable reference types, implicit usings, and file-
 
 ## Testing Guidelines
 
-Tests use xUnit. Add focused tests when changing polymorphic JSON, schema validation, plugin discovery, overrides, or target output. Recursive snapshots live under `Snapshots/Cases/<category>/<case>/`; each case requires a complete request in `condition.json` and expected normalized output in `result.json`. Run them with `dotnet test GenericParser.slnx --filter FullyQualifiedName~ParserSnapshotTests`. Set `UPDATE_SNAPSHOTS=1` only for reviewed, intentional output changes. No fixed coverage threshold is configured.
+Tests use xUnit. Add focused tests when changing polymorphic JSON, request/schema validation, DI parser registration, overrides, or target output. Recursive snapshots live under `Snapshots/Cases/<category>/<case>/`; each case requires a complete request in `condition.json` and expected normalized output in `result.json`. Run them with `dotnet test GenericParser.slnx --filter FullyQualifiedName~ParserSnapshotTests`. Set `UPDATE_SNAPSHOTS=1` only for reviewed, intentional output changes. No fixed coverage threshold is configured.
 
 ## Commit & Pull Request Guidelines
 
@@ -37,4 +37,4 @@ The repository has no established commit history yet. Use short, imperative comm
 
 ## Security & Configuration
 
-Treat plugin DLLs as trusted code: do not load user-supplied assemblies or CLR type names from schemas. Validate schema changes and never commit secrets or environment-specific credentials.
+Only execute parser and override implementations registered explicitly through DI. Never resolve CLR type or method names from schemas. Validate schema changes and never commit secrets or environment-specific credentials.

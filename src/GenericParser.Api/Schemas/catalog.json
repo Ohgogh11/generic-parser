@@ -3,7 +3,7 @@
   "version": "1.0",
   "fields": {
     "description": {
-      "type": "Content",
+      "type": "ContentField",
       "matchMode": "All",
       "parsers": {
         "elastic": {
@@ -23,7 +23,7 @@
       }
     },
     "title": {
-      "type": "Content",
+      "type": "ContentField",
       "matchMode": "Any",
       "parsers": {
         "elastic": {
@@ -35,7 +35,7 @@
       }
     },
     "price": {
-      "type": "Number",
+      "type": "NumberField",
       "parsers": {
         "elastic": {
           "fields": ["price", "discounted_price"]
@@ -46,10 +46,10 @@
       }
     },
     "comments": {
-      "type": "Nested",
+      "type": "NestedField",
       "fields": {
         "author": {
-          "type": "Content",
+          "type": "ContentField",
           "matchMode": "Exact",
           "parsers": {
             "elastic": {
@@ -58,7 +58,7 @@
           }
         },
         "rating": {
-          "type": "Number",
+          "type": "NumberField",
           "parsers": {
             "elastic": {
               "fields": ["comments.rating"]

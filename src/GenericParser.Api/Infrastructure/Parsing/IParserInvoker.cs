@@ -1,13 +1,9 @@
 using GenericParser.Contracts.Parsing;
 
-namespace GenericParser.Api.Infrastructure.Plugins;
+namespace GenericParser.Api.Infrastructure.Parsing;
 
 internal interface IParserInvoker
 {
-    Type SourceType { get; }
-
-    Type ResultType { get; }
-
     ValueTask<ParserValidationResult> ValidateAsync(
         object source,
         ParserContext context,

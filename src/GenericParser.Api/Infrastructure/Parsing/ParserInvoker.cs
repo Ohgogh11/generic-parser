@@ -1,14 +1,10 @@
 using GenericParser.Contracts.Parsing;
 
-namespace GenericParser.Api.Infrastructure.Plugins;
+namespace GenericParser.Api.Infrastructure.Parsing;
 
 internal sealed class ParserInvoker<TSource, TResult>(
     IClassParser<TSource, TResult> parser) : IParserInvoker
 {
-    public Type SourceType => typeof(TSource);
-
-    public Type ResultType => typeof(TResult);
-
     public ValueTask<ParserValidationResult> ValidateAsync(
         object source,
         ParserContext context,

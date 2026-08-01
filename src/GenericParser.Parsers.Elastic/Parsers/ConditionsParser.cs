@@ -12,7 +12,7 @@ public sealed class ConditionsParser : IClassParser<Conditions, TargetArtifact>
         ParserContext context,
         CancellationToken cancellationToken)
     {
-        if (source.QueryGroups is null || source.QueryGroups.Count == 0)
+        if (source.QueryGroups.Count == 0)
         {
             return ParserValidationResult.Error(
                 "query_groups_empty",
@@ -22,17 +22,12 @@ public sealed class ConditionsParser : IClassParser<Conditions, TargetArtifact>
 
         var queryGroupsContext = context.Property("queryGroups");
         var validations = await Task.WhenAll(source.QueryGroups.Select(
-            (queryGroup, index) => queryGroup is null
-                ? Task.FromResult(ParserValidationResult.Error(
-                    "query_group_required",
-                    "A query group cannot be null.",
-                    queryGroupsContext.Index(index).Path))
-                : context.Dispatcher
-                    .ValidateAsync<ElasticQueryNode>(
-                        queryGroup,
-                        queryGroupsContext.Index(index),
-                        cancellationToken)
-                    .AsTask()));
+            (queryGroup, index) => context.Dispatcher
+                .ValidateAsync<ElasticQueryNode>(
+                    queryGroup,
+                    queryGroupsContext.Index(index),
+                    cancellationToken)
+                .AsTask()));
 
         return ParserValidationResult.Combine(validations);
     }

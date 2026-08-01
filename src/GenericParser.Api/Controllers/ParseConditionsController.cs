@@ -1,12 +1,14 @@
 using GenericParser.Api.Modules.ParserCatalog;
 using GenericParser.Api.Modules.Parsing;
 using GenericParser.Api.Modules.Parsing.Models;
+using GenericParser.Api.Modules.Parsing.Validation;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GenericParser.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/search")]
+[ParseConditionsRequestValidation]
 public sealed class ParseConditionsController(
     ParseConditionsOrchestrator orchestrator) : ControllerBase
 {

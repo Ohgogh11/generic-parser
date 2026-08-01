@@ -1,9 +1,30 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace GenericParser.Contracts.Modules.Terms;
 
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
-[JsonDerivedType(typeof(TextTerm), "Text")]
-[JsonDerivedType(typeof(NumberTerm), "Number")]
-[JsonDerivedType(typeof(RangeTerm), "Range")]
-public abstract record Term;
+public abstract record Term : IJsonOnDeserialized
+{
+    private readonly TermType _expectedType;
+
+    protected Term(TermType type)
+    {
+        Type = type;
+        _expectedType = type;
+    }
+
+    [JsonPropertyName("type")]
+    [JsonRequired]
+    public TermType Type { get; init; }
+
+    internal void EnsureTypeMatchesRuntime()
+    {
+        if (Type != _expectedType)
+        {
+            throw new JsonException(
+                $"Term type '{Type}' does not match the runtime term type '{_expectedType}'.");
+        }
+    }
+
+    void IJsonOnDeserialized.OnDeserialized() => EnsureTypeMatchesRuntime();
+}

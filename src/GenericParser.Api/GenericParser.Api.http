@@ -31,33 +31,34 @@ Content-Type: application/json
           "relation": "AND",
           "queries": [
             {
-              "type": "Content",
+              "type": "ContentField",
               "field": "description",
               "terms": [
-                { "value": "red shoes" },
-                { "value": "waterproof" }
+                { "type": "TextTerm", "value": "red shoes" },
+                { "type": "TextTerm", "value": "waterproof" }
               ]
             },
             {
-              "type": "Content",
+              "type": "ContentField",
               "field": "title",
               "terms": [
-                { "value": "sale" }
+                { "type": "TextTerm", "value": "sale" }
               ]
             },
             {
-              "type": "Number",
+              "type": "NumberField",
               "field": "price",
               "terms": [
-                { "value": 19.95 },
-                { "value": 29.95 }
+                { "type": "NumberTerm", "value": 19.95 },
+                { "type": "NumberTerm", "value": 29.95 }
               ]
             },
             {
-              "type": "Range",
+              "type": "RangeField",
               "field": "price",
               "terms": [
                 {
+                  "type": "RangeTerm",
                   "lower": 10,
                   "upper": 50,
                   "includeLower": true,

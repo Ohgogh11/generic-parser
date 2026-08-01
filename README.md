@@ -1,15 +1,15 @@
 # Generic Parser
 
-Generic Parser is a .NET 10 API that validates one schema-bound `Conditions` tree and translates it into every compatible query format. Target formats are trusted DLL plugins discovered at startup; the API has no compile-time dependency on their implementations.
+Generic Parser is a .NET 10 API that validates one schema-bound `Conditions` tree and translates it into every compatible query format. Elasticsearch and Solr are built-in targets registered explicitly through dependency injection.
 
 ## Projects
 
 - `GenericParser.Contracts` contains the Conditions/query/term model, schema model, and parser interfaces.
-- `GenericParser.Api/Controllers` contains only HTTP controllers. Its `Modules` directory groups parsing models and orchestration, schema providers, and the parser catalog; `Infrastructure/Plugins` owns reflection-based plugin loading and dispatch.
+- `GenericParser.Api/Controllers` contains only HTTP controllers. Its `Modules` directory groups request validation, parsing orchestration, schema providers, target registration, and the parser catalog; `Infrastructure/Parsing` owns dictionary-based dispatch.
 - `GenericParser.Parsers.Elastic` and `GenericParser.Parsers.Solr` contain target-specific class parsers, field parsers, term parsers, output models, and overrides.
 - `GenericParser.Tests` covers polymorphic input, multi-target parsing, overrides, validation, and recursive JSON snapshots.
 
-Each target DLL exposes one parser per domain class, such as `ConditionsParser`, `SubQueryParser`, `ContentFieldParser`, and `TextTermParser`. Reflection registers these implementations once at startup. A request first validates against every selected target concurrently, then parses only valid targets concurrently.
+Each target provides one parser per domain class, such as `ConditionsParser`, `SubQueryParser`, `ContentFieldParser`, and `TextTermParser`. DI registers these stateless parsers as singletons in a target-specific `ParserService`. A request is structurally validated first, then validated against every selected target concurrently; only valid targets are parsed.
 
 ## Run locally
 
@@ -28,15 +28,15 @@ Use `src/GenericParser.Api/GenericParser.Api.http` for sample schema and parse r
 POST /api/v1/search/parse
 ```
 
-The sample field schema is `src/GenericParser.Api/Schemas/catalog.json`. Match behavior belongs to the schema, while requests contain only the query type, logical field, and terms.
+The sample field schema is `src/GenericParser.Api/Schemas/catalog.json`. Match behavior belongs to the schema, while requests contain only the query type, logical field, and terms. Every concrete query overrides the enum-backed C# `Type` property, while `JsonPolymorphic` writes and reads the corresponding JSON `type` discriminator. Terms and schema field definitions also expose enum-backed types. Use documented values such as `ContentField`, `TextTerm`, and `NumberField`; missing, unknown, or numeric values are rejected during request binding.
 
 ## Field behavior
 
 - `SubQuery.relation` is a string-only enum: use `"AND"` or `"OR"`. Numeric enum values are rejected by the API.
-- `Content` queries use text terms and the schema-defined match mode.
-- `Number` queries match one or more exact decimal values. Multiple values and physical field mappings are OR-combined.
-- `Range` queries target a schema field whose type is `Number`. Each range term accepts nullable `lower`/`upper` bounds plus `includeLower`/`includeUpper`; multiple ranges are OR-combined.
-- `Nested` queries contain child field queries that are scoped to the nested schema definition and always AND-combined. Elasticsearch emits a single mapped `nested` path; Solr currently reports this query type as unsupported.
+- `ContentField` queries use `TextTerm` values and the schema-defined match mode.
+- `NumberField` queries match one or more exact decimal values. Multiple values and physical field mappings are OR-combined.
+- `RangeField` queries target a schema field whose type is `NumberField`. Each range term accepts nullable `lower`/`upper` bounds plus `includeLower`/`includeUpper`; multiple ranges are OR-combined.
+- `NestedField` queries contain child field queries that are scoped to the nested schema definition and always AND-combined. Elasticsearch emits a single mapped `nested` path; Solr currently reports this query type as unsupported.
 
 ## Snapshot tests
 
@@ -50,6 +50,6 @@ dotnet test GenericParser.slnx --filter FullyQualifiedName~ParserSnapshotTests
 
 Only use update mode when an output change has been reviewed and is intentional.
 
-## Adding a parser plugin
+## Adding a parser target
 
-Create a .NET class library referencing `GenericParser.Contracts`, implement one `IParserModule`, and add reflection-discoverable `IClassParser<TSource,TResult>` classes under `Parsers/`. Put field- or target-specific behavior under `Overrides/` using `IClassParserOverride<TSource,TResult>`. Override keys are configured in the field schema and must be registered by the selected plugin; schemas cannot name arbitrary CLR types or methods.
+Add `IClassParser<TSource,TResult>` implementations under the target project's `Parsers/` folders and field-specific behavior under `Overrides/`. Register every class parser and override explicitly as a singleton in a target-specific `IServiceCollection` extension, create its `ParserTarget`, and call that extension from `Program.cs`. Override keys remain schema-configurable, but they must match an explicitly registered `IClassParserOverride<TSource,TResult>`; schemas cannot name arbitrary CLR types or methods.

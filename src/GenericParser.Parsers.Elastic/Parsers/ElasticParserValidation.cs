@@ -20,7 +20,7 @@ internal static class ElasticParserValidation
             return;
         }
 
-        if (mapping.Fields is null || mapping.Fields.Count == 0)
+        if (mapping.Fields.Count == 0)
         {
             issues.Add(new ParserIssue(
                 "target_fields_empty",
@@ -49,7 +49,6 @@ internal static class ElasticParserValidation
         if (!context.Fields.TryGetValue(field, out var rawDefinition) ||
             rawDefinition is not TDefinition definition ||
             !definition.Parsers.TryGetValue(context.TargetId, out var mapping) ||
-            mapping.Fields is null ||
             mapping.Fields.Count == 0)
         {
             throw new InvalidOperationException(

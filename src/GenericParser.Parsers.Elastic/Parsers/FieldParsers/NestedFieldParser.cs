@@ -48,7 +48,7 @@ public sealed class NestedFieldParser : IClassParser<NestedField, ElasticQueryNo
             ValidateNestedPath(source, definition, context, issues);
         }
 
-        if (source.Terms is null || source.Terms.Count == 0)
+        if (source.Terms.Count == 0)
         {
             issues.Add(new ParserIssue(
                 "terms_empty",
@@ -66,17 +66,12 @@ public sealed class NestedFieldParser : IClassParser<NestedField, ElasticQueryNo
             .Property("terms")
             .WithFields(definition.Fields);
         var validations = await Task.WhenAll(source.Terms.Select(
-            (term, index) => term is null
-                ? Task.FromResult(ParserValidationResult.Error(
-                    "nested_term_required",
-                    "A nested field query cannot be null.",
-                    termsContext.Index(index).Path))
-                : context.Dispatcher
-                    .ValidateAsync<ElasticQueryNode>(
-                        term,
-                        termsContext.Index(index),
-                        cancellationToken)
-                    .AsTask()));
+            (term, index) => context.Dispatcher
+                .ValidateAsync<ElasticQueryNode>(
+                    term,
+                    termsContext.Index(index),
+                    cancellationToken)
+                .AsTask()));
 
         issues.AddRange(validations.SelectMany(result => result.Issues));
         return new ParserValidationResult(issues);
@@ -112,7 +107,6 @@ public sealed class NestedFieldParser : IClassParser<NestedField, ElasticQueryNo
         ICollection<ParserIssue> issues)
     {
         if (!definition.Parsers.TryGetValue(context.TargetId, out var mapping) ||
-            mapping.Fields is null ||
             mapping.Fields.Count == 0)
         {
             return;
@@ -128,7 +122,7 @@ public sealed class NestedFieldParser : IClassParser<NestedField, ElasticQueryNo
         }
 
         var nestedPath = mapping.Fields[0];
-        if (string.IsNullOrWhiteSpace(nestedPath) || source.Terms is null)
+        if (string.IsNullOrWhiteSpace(nestedPath))
         {
             return;
         }
@@ -137,10 +131,8 @@ public sealed class NestedFieldParser : IClassParser<NestedField, ElasticQueryNo
         for (var index = 0; index < source.Terms.Count; index++)
         {
             var term = source.Terms[index];
-            if (term is null ||
-                !definition.Fields.TryGetValue(term.Field, out var childDefinition) ||
-                !childDefinition.Parsers.TryGetValue(context.TargetId, out var childMapping) ||
-                childMapping.Fields is null)
+            if (!definition.Fields.TryGetValue(term.Field, out var childDefinition) ||
+                !childDefinition.Parsers.TryGetValue(context.TargetId, out var childMapping))
             {
                 continue;
             }

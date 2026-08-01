@@ -8,21 +8,21 @@
     "queryGroups": [
       {
         "query": {
-          "type": "Nested",
+          "type": "NestedField",
           "field": "comments",
           "terms": [
             {
-              "type": "Content",
+              "type": "ContentField",
               "field": "author",
               "terms": [
-                { "value": "alice" }
+                { "type": "TextTerm", "value": "alice" }
               ]
             },
             {
-              "type": "Number",
+              "type": "NumberField",
               "field": "rating",
               "terms": [
-                { "value": 5 }
+                { "type": "NumberTerm", "value": 5 }
               ]
             }
           ]

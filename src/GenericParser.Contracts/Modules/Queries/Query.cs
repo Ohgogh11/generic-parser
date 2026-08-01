@@ -4,9 +4,13 @@ using GenericParser.Contracts.Modules.Queries.FieldQueries;
 namespace GenericParser.Contracts.Modules.Queries;
 
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
-[JsonDerivedType(typeof(SubQuery), "SubQuery")]
-[JsonDerivedType(typeof(ContentField), "Content")]
-[JsonDerivedType(typeof(NestedField), "Nested")]
-[JsonDerivedType(typeof(NumberField), "Number")]
-[JsonDerivedType(typeof(RangeField), "Range")]
-public abstract record Query;
+[JsonDerivedType(typeof(SubQuery), nameof(QueryType.SubQuery))]
+[JsonDerivedType(typeof(ContentField), nameof(QueryType.ContentField))]
+[JsonDerivedType(typeof(NestedField), nameof(QueryType.NestedField))]
+[JsonDerivedType(typeof(NumberField), nameof(QueryType.NumberField))]
+[JsonDerivedType(typeof(RangeField), nameof(QueryType.RangeField))]
+public abstract record Query
+{
+    [JsonIgnore]
+    public abstract QueryType Type { get; }
+}
